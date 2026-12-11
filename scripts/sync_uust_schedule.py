@@ -8,6 +8,7 @@ import sys
 import os
 import json
 import ssl
+import subprocess
 import re
 import html
 import urllib.request
@@ -643,13 +644,18 @@ def build_week_days(w, entries, monday_start):
 def fetch_all_weeks_dev(group_id, semester_id):
     try:
         url = f"https://dev.uust-time.ru/api/v/852972/schedule/0/{group_id}/semester/{semester_id}?site=schedule"
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0",
-            "Origin": "https://schedule.uust.ru",
-            "Cache-Control": "no-cache",
-        })
-        with urllib.request.urlopen(req, timeout=15) as r:
-            data = json.loads(r.read().decode('utf-8'))
+        response = subprocess.run(
+            [
+                "curl", "--fail", "--silent", "--show-error", "--location",
+                "--max-time", "15",
+                "--header", "Origin: https://schedule.uust.ru",
+                "--header", "Cache-Control: no-cache",
+                url,
+            ],
+            check=True,
+            capture_output=True,
+        )
+        data = json.loads(response.stdout)
         weeks_map = {w: [] for w in range(1, 18)}
         for e in data:
             if str(e.get('student_group_number_id')) != str(group_id):
@@ -677,6 +683,9 @@ def fetch_all_weeks_dev(group_id, semester_id):
                     if 1 <= wn <= 17:
                         weeks_map[wn].append(entry)
         return weeks_map
+    except subprocess.CalledProcessError as e:
+        print("Ошибка API «Расписание УУНиТ»:", e.stderr.decode(errors="replace").strip())
+        return {}
     except Exception as e:
         print("Ошибка API «Расписание УУНиТ»:", e)
         return {}
