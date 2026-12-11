@@ -18,8 +18,8 @@ jobs:
           for family in auto ipv4; do
             args=()
             if [[ "$family" == ipv4 ]]; then args=(-4); fi
-            code=$(curl "${args[@]}" -sSL --max-time 12 -o isu-login.html -w '%{http_code}' https://isu.uust.ru/login/)
-            result=$?
+            result=0
+            code=$(curl "${args[@]}" -sSL --max-time 12 -o isu-login.html -w '%{http_code}' https://isu.uust.ru/login/) || result=$?
             form=no
             if [[ "$code" == 200 ]] && grep -q 'name=["'"'"']form_num["'"'"']' isu-login.html; then form=yes; fi
             echo "$family curl=$result HTTP=$code ISU_login_form=$form"
