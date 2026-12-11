@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""
-Скрипт прямой высокоскоростной синхронизации расписания группы ПОНБ-УП-304С
-и объявлений института/куратора с личным кабинетом ИСУ УУНиТ (https://isu.uust.ru).
+"""Синхронизация расписания группы ПОНБ-УП-304С и объявлений ИСУ.
 
-Параллельно запрашивает:
-1. Расписание группы (модуль schedule_2024_script.php)
-2. Официальную ленту объявлений института и ректората (/viewnews/)
-3. Объединяет с кураторскими и закрепленными объявлениями
+Режим --schedule-only получает только пары через публичный API «Расписание УУНиТ».
 """
 
 import sys
@@ -634,7 +629,7 @@ def build_week_days(w, entries, monday_start):
                 "type": entry['type'],
                 "teacher": teacher,
                 "room": room_str,
-                "notes": f"Занятие по расписанию ИСУ УУНиТ ({entry['type']}){note_extra}"
+                "notes": f"Занятие по расписанию {entry.get('source', 'ИСУ УУНиТ')} ({entry['type']}){note_extra}"
             })
 
         days_data.append({
@@ -648,16 +643,20 @@ def build_week_days(w, entries, monday_start):
 def fetch_all_weeks_dev(group_id, semester_id):
     try:
         url = f"https://dev.uust-time.ru/api/v/852972/schedule/0/{group_id}/semester/{semester_id}?site=schedule"
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=8, context=ctx) as r:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0",
+            "Origin": "https://schedule.uust.ru",
+            "Cache-Control": "no-cache",
+        })
+        with urllib.request.urlopen(req, timeout=15) as r:
             data = json.loads(r.read().decode('utf-8'))
         weeks_map = {w: [] for w in range(1, 18)}
         for e in data:
-            p_num = e.get('schedule_time_num', 1)
-            t_start, t_end = PAIR_TIMES.get(p_num, ("08:00", "09:20"))
+            if str(e.get('student_group_number_id')) != str(group_id):
+                continue
+            p_num = e['schedule_time_num']
+            time_range = re.fullmatch(r'(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})', e.get('schedule_time_title') or '')
+            t_start, t_end = time_range.groups() if time_range else PAIR_TIMES[p_num]
             bld = e.get('building_short_title', '')
             rm = e.get('room_title', '')
             entry = {
@@ -667,7 +666,9 @@ def fetch_all_weeks_dev(group_id, semester_id):
                 'timeEnd': t_end,
                 'subject': e.get('schedule_subject_title', ''),
                 'type': e.get('type', 'Практика (семинар)'),
-                'teacher': e.get('teacher_fullname', '').strip(),
+                'teacher': (e.get('teacher_fullname') or 'Преподаватель кафедры').strip(),
+                'extraNote': e.get('comment') or '',
+                'source': 'Расписание УУНиТ',
                 'room': f"{bld} - {rm}".strip('- ') if rm else 'Институт права'
             }
             for w_str in e.get('schedule_weeks', []):
@@ -677,24 +678,25 @@ def fetch_all_weeks_dev(group_id, semester_id):
                         weeks_map[wn].append(entry)
         return weeks_map
     except Exception as e:
-        print("Ошибка резервного API расписания:", e)
+        print("Ошибка API «Расписание УУНиТ»:", e)
         return {}
 
-def sync_all(target_week=None, force=False):
+def sync_all(target_week=None, force=False, schedule_only=False):
     if target_week is None:
         target_week = calculate_current_week()
 
     now_ufa = datetime.now(UFA_TZ)
-    print(f"[{now_ufa.strftime('%Y-%m-%d %H:%M:%S')} UTC+5] Синхронизация расписания (все 17 недель) и объявлений для недели {target_week}...")
+    scope = "расписания" if schedule_only else "расписания и объявлений"
+    print(f"[{now_ufa.strftime('%Y-%m-%d %H:%M:%S')} UTC+5] Синхронизация {scope} для недели {target_week}...")
 
-    login, password = get_credentials()
-    opener = create_opener()
+    login, password = (None, None) if schedule_only else get_credentials()
 
     all_weeks_raw = {}
     ann_entries = []
 
     if login and password:
         try:
+            opener = create_opener()
             print(f"Авторизация в ИСУ УУНиТ под аккаунтом {login[:4]}***...")
             authenticate_isu(opener, login, password)
 
@@ -725,10 +727,14 @@ def sync_all(target_week=None, force=False):
         except Exception as e:
             print("Ошибка при параллельном запросе к ИСУ УУНиТ:", e)
 
-    # Резервный источник расписания при сбое авторизации
+    # Публичный источник для расписания группы
     if not any(all_weeks_raw.values()):
-        print("Запрос расписания через резервный открытый API dev.uust-time.ru...")
+        print(f"Запрос пар группы ПОНБ-УП-304С ({GROUP_ID}) через API «Расписание УУНиТ»...")
         all_weeks_raw = fetch_all_weeks_dev(GROUP_ID, SEMESTER_ID)
+
+    if schedule_only and not any(all_weeks_raw.values()):
+        print("API не вернул пары группы ПОНБ-УП-304С. Сохранено предыдущее расписание.", file=sys.stderr)
+        return False
 
     # Чтение существующего расписания для сохранения стабильности данных
     root_dir = Path(__file__).resolve().parent.parent
@@ -758,7 +764,7 @@ def sync_all(target_week=None, force=False):
         w_pairs_count = sum(len(d['pairs']) for d in w_days)
 
         # Если сеть вернула 0 пар, но в файле уже есть проверенные пары на эту неделю, не затираем их
-        if w_pairs_count == 0 and str(w) in existing_weeks:
+        if not schedule_only and w_pairs_count == 0 and str(w) in existing_weeks:
             old_w = existing_weeks[str(w)]
             if old_w.get('totalPairs', 0) > 0 and old_w.get('days'):
                 w_days = old_w['days']
@@ -824,6 +830,9 @@ def sync_all(target_week=None, force=False):
         android_sched.parent.mkdir(parents=True, exist_ok=True)
         with open(android_sched, 'w', encoding='utf-8') as f:
             json.dump(doc_sched, f, ensure_ascii=False, indent=2)
+
+    if schedule_only:
+        return True
 
     # 2. Формирование и слияние объявлений
     base_defaults = [
@@ -904,4 +913,5 @@ if __name__ == '__main__':
             force = True
         elif arg.isdigit():
             target = int(arg)
-    sync_all(target, force=force)
+    if not sync_all(target, force=force, schedule_only='--schedule-only' in sys.argv[1:]):
+        sys.exit(1)
