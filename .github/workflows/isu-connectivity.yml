@@ -1,4 +1,4 @@
-name: ISU connectivity check
+name: UUST schedule API check
 on:
   push:
     branches: [codex/isu-connectivity-20261211]
@@ -12,15 +12,16 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 3
     steps:
-      - name: Check ISU login page over HTTPS
+      - name: Fetch public group schedule
         shell: bash
         run: |
-          for family in auto ipv4; do
+          for protocol in default http1; do
             args=()
-            if [[ "$family" == ipv4 ]]; then args=(-4); fi
+            if [[ "$protocol" == http1 ]]; then args=(--http1.1); fi
             result=0
-            code=$(curl "${args[@]}" -sSL --max-time 12 -o isu-login.html -w '%{http_code}' https://isu.uust.ru/login/) || result=$?
-            form=no
-            if [[ "$code" == 200 ]] && grep -q 'name=["'"'"']form_num["'"'"']' isu-login.html; then form=yes; fi
-            echo "$family curl=$result HTTP=$code ISU_login_form=$form"
+            code=$(curl "${args[@]}" -sSL --max-time 12 -o schedule.json -w '%{http_code}' -H 'Origin: https://schedule.uust.ru' -H 'Cache-Control: no-cache' 'https://dev.uust-time.ru/api/v/852972/schedule/0/13799/semester/241?site=schedule') || result=$?
+            echo "$protocol curl=$result HTTP=$code"
+            if [[ "$code" == 200 ]]; then
+              python -c 'import json; d=json.load(open("schedule.json", encoding="utf-8")); print("week_15_pairs", sum("15" in map(str,e["schedule_weeks"]) for e in d))'
+            fi
           done
