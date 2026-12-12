@@ -706,7 +706,7 @@ def move_criminal_law(entries):
     return result
 
 
-def sync_all(target_week=None, force=False, schedule_only=False):
+def sync_all(target_week=None, force=False, schedule_only=False, *, isu_weeks=None, root_dir=None):
     if target_week is None:
         target_week = calculate_current_week()
 
@@ -716,7 +716,7 @@ def sync_all(target_week=None, force=False, schedule_only=False):
 
     login, password = (None, None) if schedule_only else get_credentials()
 
-    all_weeks_raw = {}
+    all_weeks_raw = isu_weeks or {}
     ann_entries = []
 
     if login and password:
@@ -762,7 +762,7 @@ def sync_all(target_week=None, force=False, schedule_only=False):
         return False
 
     # Чтение существующего расписания для сохранения стабильности данных
-    root_dir = Path(__file__).resolve().parent.parent
+    root_dir = root_dir or Path(__file__).resolve().parent.parent
     sched_path = root_dir / 'src' / 'data' / 'schedule.json'
     ann_path = root_dir / 'src' / 'data' / 'announcements.json'
 
@@ -792,7 +792,7 @@ def sync_all(target_week=None, force=False, schedule_only=False):
         w_pairs_count = sum(len(d['pairs']) for d in w_days)
 
         # Если сеть вернула 0 пар, но в файле уже есть проверенные пары на эту неделю, не затираем их
-        if not schedule_only and w_pairs_count == 0 and str(w) in existing_weeks:
+        if w_pairs_count == 0 and str(w) in existing_weeks:
             old_w = existing_weeks[str(w)]
             if old_w.get('totalPairs', 0) > 0 and old_w.get('days'):
                 w_days = old_w['days']

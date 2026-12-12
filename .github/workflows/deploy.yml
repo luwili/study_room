@@ -6,10 +6,10 @@ on:
       - main
       - master
   schedule:
-    # 19:00 UTC = 00:00 в Уфе (UTC+5, Asia/Yekaterinburg)
-    - cron: '0 19 * * *'
-    # 01:00 UTC = 06:00 в Уфе (утренняя проверка перед парами)
-    - cron: '0 1 * * *'
+    # 19:20 UTC = 00:20 в Уфе (UTC+5, Asia/Yekaterinburg)
+    - cron: '20 19 * * *'
+    # 01:20 UTC = 06:20 в Уфе (утренняя проверка перед парами)
+    - cron: '20 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,21 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Sync PONB-UP-304S classes from UUST Schedule
+        if: github.event_name != 'push'
         run: |
+          # Samsung runs first. Skip the fallback after a successful sync in this slot.
+          if python3 - <<'PY'
+          import datetime as dt, json
+          now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5)))
+          slot = now.replace(hour=6 if now.hour >= 6 else 0, minute=0, second=0, microsecond=0)
+          with open('src/data/schedule.json') as f:
+              last = json.load(f)['lastSyncedAt']
+          raise SystemExit(0 if slot.strftime('%Y-%m-%d %H:%M:%S UTC+5') <= last <= now.strftime('%Y-%m-%d %H:%M:%S UTC+5') else 1)
+          PY
+          then
+            echo "Расписание уже обновлено"
+            exit 0
+          fi
           python3 scripts/sync_uust_schedule.py --schedule-only
           git add src/data/schedule.json public/data/schedule.json android/app/src/main/assets/schedule.json
           if ! git diff --cached --quiet; then
