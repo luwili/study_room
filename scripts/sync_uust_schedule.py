@@ -661,8 +661,8 @@ def fetch_all_weeks_dev(group_id, semester_id):
             if str(e.get('student_group_number_id')) != str(group_id):
                 continue
             p_num = e['schedule_time_num']
-            time_range = re.fullmatch(r'(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})', e.get('schedule_time_title') or '')
-            t_start, t_end = time_range.groups() if time_range else PAIR_TIMES[p_num]
+            # Для группы Института права действуют свои звонки.
+            t_start, t_end = PAIR_TIMES[p_num]
             bld = e.get('building_short_title', '')
             rm = e.get('room_title', '')
             entry = {
@@ -689,6 +689,22 @@ def fetch_all_weeks_dev(group_id, semester_id):
     except Exception as e:
         print("Ошибка API «Расписание УУНиТ»:", e)
         return {}
+
+def move_criminal_law(entries):
+    wednesday = {entry['pair']: entry for entry in entries if entry['day'] == 3}
+    result = []
+    for entry in entries:
+        if (entry['day'] == 6 and entry['pair'] in (1, 2)
+                and SUBJECT_MAP.get(entry['subject']) == 'ugolov-pravo-osob'):
+            existing = wednesday.get(entry['pair'])
+            if existing:
+                if existing['subject'] == entry['subject']:
+                    continue
+                raise ValueError("Перенос уголовного права совпадает с другой парой в среду")
+            entry = dict(entry, day=3, extraNote="Перенос с 19 декабря, аудиторию уточнить")
+        result.append(entry)
+    return result
+
 
 def sync_all(target_week=None, force=False, schedule_only=False):
     if target_week is None:
@@ -769,6 +785,9 @@ def sync_all(target_week=None, force=False, schedule_only=False):
         week_monday = monday_start + timedelta(weeks=w - 1)
         week_sunday = week_monday + timedelta(days=6)
         entries = all_weeks_raw.get(w, [])
+        # Перенос обеих пар уголовного права с 19 на 16 декабря 2026 г.
+        if week_monday.date().isoformat() == "2026-12-14" and GROUP_ID == 13799:
+            entries = move_criminal_law(entries)
         w_days = build_week_days(w, entries, monday_start)
         w_pairs_count = sum(len(d['pairs']) for d in w_days)
 
