@@ -176,8 +176,6 @@ def calculate_current_week():
 
 def create_opener():
     ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
     cj = http.cookiejar.CookieJar()
     return urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(cj),
