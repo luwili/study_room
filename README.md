@@ -201,3 +201,67 @@ GitHub Actions автоматически:
 
 Статус сборки и логи можно отслеживать во вкладке **Actions** вашего репозитория:
 [https://github.com/luwili/study_room/actions](https://github.com/luwili/study_room/actions)
+
+
+## Зимняя сессия 2026/2027
+
+Отдельный раздел [Сессия](https://luwili.github.io/study_room/#/session) показывает
+четыре консультации, четыре экзамена и зачёты из учебного плана.
+Календарь `src/data/session-calendar.json` подтверждён фотографиями группы от
+24.12.2026. Сведения из публичного расписания УУНиТ и группового календаря ИСУ
+хранятся отдельно в `src/data/session-official.json`: при расхождениях обе версии
+видны в карточке, данные с фото не заменяются автоматически. Время экзаменов
+в фото не указано. Источник ИСУ и время последнего успешного запроса API
+показываются отдельно. При неполном или неуспешном ответе прежний снимок сохраняется.
+
+В данных публикуются только дисциплина, форма, дата, аудитория и время
+группового мероприятия; логины, баллы, ФИО студентов и результаты аттестации
+не используются. Проверка TLS не отключается.
+
+Локальная проверка публичного календаря (из доверенной копии репозитория):
+
+```bash
+python3 scripts/sync_uust_schedule.py --session-only
+```
+
+GitHub Actions автоматически обновляет публичный календарь при плановых запусках
+вместе с расписанием пар; при наличии обновления Samsung проверка сессии всё равно
+выполняется. Для отдельной проверки группового календаря ИСУ дополнительно:
+`python3 scripts/sync_uust_schedule.py --session-only --session-isu`.
+
+### Обновление доверенного скрипта на Samsung (HomeDroid)
+
+Существующий `samsung_sync.py` запускается **из доверенной локальной папки вне
+репозитория**, а не напрямую из обновляемой рабочей копии. Само обновление GitHub
+не изменяет эту локальную копию. Перед заменой определите путь существующего
+планового задания, убедитесь, что сейчас не выполняется синхронизация, и проверьте
+изменения обоих скриптов. После этого из той же оболочки:
+
+```bash
+# Подставьте существующий абсолютный путь из задания, а не новый путь.
+RUNNER=/путь/к/доверенной/папке/scripts/samsung_sync.py
+SCRIPTS="$(dirname "$RUNNER")"
+REPO="$(dirname "$SCRIPTS")/repo"
+git -C "$REPO" fetch --depth=1 --filter=blob:none origin main
+git -C "$REPO" show FETCH_HEAD:scripts/samsung_sync.py > "$SCRIPTS/samsung_sync.py.new"
+git -C "$REPO" show FETCH_HEAD:scripts/sync_uust_schedule.py > "$SCRIPTS/sync_uust_schedule.py.new"
+diff -u "$RUNNER" "$SCRIPTS/samsung_sync.py.new"
+diff -u "$SCRIPTS/sync_uust_schedule.py" "$SCRIPTS/sync_uust_schedule.py.new"
+```
+
+После просмотра и проверки изменений сделайте резервные копии и замените оба
+локальных скрипта, не меняя существующие настройки задания или учётные данные:
+
+```bash
+cp -p "$RUNNER" "$RUNNER.bak"
+cp -p "$SCRIPTS/sync_uust_schedule.py" "$SCRIPTS/sync_uust_schedule.py.bak"
+python3 -m py_compile "$SCRIPTS/samsung_sync.py.new" "$SCRIPTS/sync_uust_schedule.py.new"
+mv "$RUNNER.new" "$RUNNER"
+mv "$SCRIPTS/sync_uust_schedule.py.new" "$SCRIPTS/sync_uust_schedule.py"
+python3 "$RUNNER"
+```
+
+Скрипт проверяет ИСУ для последующих недель отдельно от обычных пар; при
+недоступности использует публичное расписание группы. Отдельно проверяйте
+`publicSchedule.lastSyncedAt` и `isuGroup.lastSyncedAt` в снимке сессии;
+успешный публичный API не означает успешный вход в личный кабинет ИСУ.

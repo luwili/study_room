@@ -283,7 +283,7 @@ def fetch_schedule_isu(opener, target_week):
             if after_clean:
                 extra_note = html.unescape(after_clean)
 
-        type_m = re.search(r'\(((?:Практика|Лекция|Семинар|Лабораторная|Зачёт|Экзамен)[^()]*(\([^()]*\))?)\)$', subj_raw)
+        type_m = re.search(r'\(((?:Практика|Лекция|Семинар|Лабораторная|Зач[её]т|Диф\.\s*зач[её]т|Дифференцированный зач[её]т|Консультация|Экзамен)[^()]*(\([^()]*\))?)\)$', subj_raw)
         lesson_type = type_m.group(1).strip() if type_m else "Практика (семинар)"
         subj_title = re.sub(r'\s*\(' + re.escape(lesson_type) + r'\)$', '', subj_raw).strip()
 
@@ -400,7 +400,12 @@ def fetch_session_data_isu(opener):
             headers={'User-Agent': 'Mozilla/5.0', 'Content-Type': 'application/json'}
         ), timeout=8)
         books = json.loads(r_books.read().decode('utf-8'))
-        active_book = list(books.values())[0] if isinstance(books, dict) else books[0]
+        candidates = books.values() if isinstance(books, dict) else books
+        active_book = next((b for b in candidates if isinstance(b, dict)
+                            and str(b.get('group_id')) == str(GROUP_ID)), None)
+        if not active_book:
+            print("Учебный план нужной группы не найден; предыдущие данные сохранены.")
+            return None
 
         r_plan = opener.open(urllib.request.Request(
             url_handler,
@@ -523,6 +528,10 @@ def fetch_session_data_isu(opener):
                 })
             all_sems[str(s_num)] = disc_list
 
+        if not exams or not credits_list:
+            print("Учебный план неполный; предыдущие данные сохранены.")
+            return None
+
         session_data = {
             'group': 'ПОНБ-УП-304С',
             'specialty': '40.05.01 Правовое обеспечение национальной безопасности',
@@ -639,21 +648,193 @@ def build_week_days(w, entries, monday_start):
         })
     return days_data
 
+
+def fetch_dev_schedule(group_id, semester_id):
+    """Публичный календарь группы УУНиТ, без авторизации."""
+    url = f"https://dev.uust-time.ru/api/v/852972/schedule/0/{group_id}/semester/{semester_id}?site=schedule"
+    response = subprocess.run(
+        [
+            "curl", "--fail", "--silent", "--show-error", "--location",
+            "--max-time", "15",
+            "--header", "Origin: https://schedule.uust.ru",
+            "--header", "Cache-Control: no-cache",
+            url,
+        ],
+        check=True,
+        capture_output=True,
+    )
+    data = json.loads(response.stdout)
+    if not isinstance(data, list):
+        raise ValueError("Некорректный ответ календаря УУНиТ")
+    return data
+
+
+def session_kind(value):
+    kind = str(value).strip().lower().replace('ё', 'е')
+    if kind == 'экзамен':
+        return 'exam'
+    if kind in ('консультация', 'консультация экзамена'):
+        return 'consultation'
+    if kind in ('зачет', 'диф. зачет', 'дифференцированный зачет', 'зачет с оценкой'):
+        return 'credit'
+    return None
+
+
+def session_date(week, weekday):
+    """Календарные даты по нумерации учебных недель УУНиТ."""
+    week, weekday = int(week), int(weekday)
+    if not 1 <= week <= 22 or not 1 <= weekday <= 7:
+        raise ValueError("Недопустимая дата сессии")
+    monday = SEMESTER_START - timedelta(days=SEMESTER_START.weekday())
+    return (monday + timedelta(weeks=week - 1, days=weekday - 1)).date().isoformat()
+
+
+def session_time(value):
+    match = re.fullmatch(r'\s*(\d{2}:\d{2})\s*[-–—]\s*(\d{2}:\d{2})\s*', str(value or ''))
+    if not match:
+        return None, None
+    start, end = match.groups()
+    try:
+        if datetime.strptime(start, '%H:%M') < datetime.strptime(end, '%H:%M'):
+            return start, end
+    except ValueError:
+        pass
+    return None, None
+
+
+def make_session_event(subject, kind, date, room, time_start=None, time_end=None):
+    if not subject or not kind:
+        return None
+    # Публикуем только групповые поля расписания — никаких идентификаторов студентов,
+    # баллов, результатов экзамена, личных данных или содержимого личного кабинета.
+    return {
+        'subjectId': SUBJECT_MAP.get(subject),
+        'subject': subject,
+        'kind': kind,
+        'date': date,
+        'room': str(room).strip() if room else None,
+        'timeStart': time_start,
+        'timeEnd': time_end,
+    }
+
+
+def sort_session_events(events):
+    unique = {json.dumps(e, sort_keys=True, ensure_ascii=False): e for e in events if e}
+    return sorted(unique.values(), key=lambda e: (e['date'], e['timeStart'] or '', e['subject'], e['kind']))
+
+
+def extract_dev_session(data):
+    events = []
+    for row in data:
+        if not isinstance(row, dict) or str(row.get('student_group_number_id')) != str(GROUP_ID):
+            continue
+        kind = session_kind(row.get('type'))
+        subject = str(row.get('schedule_subject_title') or '').strip()
+        if not kind or not subject:
+            continue
+        time_start, time_end = session_time(row.get('schedule_time_title'))
+        weeks = row.get('schedule_weeks')
+        if not isinstance(weeks, list):
+            continue
+        for week in weeks:
+            try:
+                date = session_date(week, row.get('schedule_weekday_id'))
+            except (TypeError, ValueError):
+                continue
+            events.append(make_session_event(subject, kind, date, row.get('room_title'), time_start, time_end))
+    return sort_session_events(events)
+
+
+def extract_isu_session(weeks):
+    events = []
+    for week, rows in weeks.items():
+        for row in rows:
+            kind = session_kind(row.get('type'))
+            subject = str(row.get('subject') or '').strip()
+            if not kind or not subject:
+                continue
+            try:
+                date = session_date(week, row.get('day'))
+            except (TypeError, ValueError):
+                continue
+            # ИСУ выдаёт номер пары, но не подтверждённое индивидуальное время сессии.
+            # Не подставляем обычные звонки вместо времени экзамена.
+            events.append(make_session_event(subject, kind, date, row.get('room')))
+    return sort_session_events(events)
+
+
+def session_keys(events):
+    return {(e.get('subjectId'), e.get('kind')) for e in events if e.get('subjectId')}
+
+
+def sync_session_calendar(root_dir, *, read_isu=False):
+    """Обновляет отдельный снимок официальных групповых данных, не изменяя фото."""
+    root_dir = Path(root_dir)
+    target = root_dir / 'src' / 'data' / 'session-official.json'
+    baseline = root_dir / 'src' / 'data' / 'session-calendar.json'
+    try:
+        manual = json.loads(baseline.read_text(encoding='utf-8'))
+        expected = session_keys(manual['events'])
+        if manual.get('group') != 'ПОНБ-УП-304С' or not expected:
+            raise ValueError("Не найден эталонный календарь группы")
+        previous = json.loads(target.read_text(encoding='utf-8')) if target.exists() else {}
+    except (OSError, ValueError, KeyError) as e:
+        print(f"Календарь сессии не обновлён: {e}")
+        return False
+
+    stamp = datetime.now(UFA_TZ).strftime('%Y-%m-%d %H:%M:%S UTC+5')
+    snapshot = {
+        'group': 'ПОНБ-УП-304С',
+        'publicSchedule': previous.get('publicSchedule', {'lastSyncedAt': None, 'events': []}),
+        'isuGroup': previous.get('isuGroup', {'lastSyncedAt': None, 'events': []}),
+    }
+    updated = False
+
+    def save_source(key, events):
+        nonlocal updated
+        if not expected.issubset(session_keys(events)):
+            print(f"Сессия: {key} вернул неполные данные, предыдущий снимок сохранён.")
+            return
+        snapshot[key] = {'lastSyncedAt': stamp, 'events': events}
+        updated = True
+        print(f"Сессия: {key}, {len(events)} групповых событий.")
+
+    if read_isu:
+        def read_week(week):
+            return fetch_schedule_isu(create_opener(), week)
+        try:
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                weeks = dict(zip(range(18, 23), pool.map(read_week, range(18, 23))))
+            isu_events = extract_isu_session(weeks)
+            # If an out-of-range week is silently clamped by the endpoint, the
+            # same examination may appear on several inferred dates. Reject that snapshot.
+            if any(sum((e.get('subjectId'), e.get('kind')) == key for e in isu_events) != 1
+                   for key in expected):
+                print("Сессия: ИСУ не подтвердил однозначные события всех дат; снимок сохранён.")
+            else:
+                save_source('isuGroup', isu_events)
+        except Exception as e:
+            print(f"Сессия: групповой ИСУ недоступен ({type(e).__name__}), пробуем публичное расписание.")
+
+    try:
+        save_source('publicSchedule', extract_dev_session(fetch_dev_schedule(GROUP_ID, SEMESTER_ID)))
+    except Exception as e:
+        print(f"Сессия: публичное расписание недоступно ({type(e).__name__}), предыдущий снимок сохранён.")
+
+    if updated:
+        # Atomic replacement: keep the previous valid snapshot if interrupted.
+        temp = target.with_suffix('.json.tmp')
+        try:
+            temp.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            temp.replace(target)
+        except OSError as e:
+            print(f"Сессия: снимок не сохранён ({type(e).__name__}).")
+            return False
+    return updated
+
 def fetch_all_weeks_dev(group_id, semester_id):
     try:
-        url = f"https://dev.uust-time.ru/api/v/852972/schedule/0/{group_id}/semester/{semester_id}?site=schedule"
-        response = subprocess.run(
-            [
-                "curl", "--fail", "--silent", "--show-error", "--location",
-                "--max-time", "15",
-                "--header", "Origin: https://schedule.uust.ru",
-                "--header", "Cache-Control: no-cache",
-                url,
-            ],
-            check=True,
-            capture_output=True,
-        )
-        data = json.loads(response.stdout)
+        data = fetch_dev_schedule(group_id, semester_id)
         weeks_map = {w: [] for w in range(1, 18)}
         for e in data:
             if str(e.get('student_group_number_id')) != str(group_id):
@@ -932,6 +1113,9 @@ def sync_all(target_week=None, force=False, schedule_only=False, *, isu_weeks=No
     return True
 
 if __name__ == '__main__':
+    if '--session-only' in sys.argv[1:]:
+        root_dir = Path(__file__).resolve().parent.parent
+        sys.exit(0 if sync_session_calendar(root_dir, read_isu='--session-isu' in sys.argv[1:]) else 1)
     target = None
     force = False
     for arg in sys.argv[1:]:

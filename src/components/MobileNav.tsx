@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Calendar, BookOpen, FileText, Menu } from 'lucide-react';
+import { Home, Calendar, BookOpen, FileText, Menu, GraduationCap } from 'lucide-react';
 
 interface MobileNavProps {
   currentTab: string;
@@ -17,7 +17,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       <div className="flex items-center justify-around">
         <button
           onClick={() => onSelectTab('home')}
-          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-medium transition-colors ${
+          className={`flex flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
             currentTab === 'home'
               ? 'text-brand-900 dark:text-brand-400 font-bold'
               : 'text-slate-500 dark:text-slate-400'
@@ -29,7 +29,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
         <button
           onClick={() => onSelectTab('schedule')}
-          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-medium transition-colors ${
+          className={`flex flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
             currentTab === 'schedule'
               ? 'text-brand-900 dark:text-brand-400 font-bold'
               : 'text-slate-500 dark:text-slate-400'
@@ -40,8 +40,20 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         </button>
 
         <button
+          onClick={() => onSelectTab('session')}
+          className={`flex flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
+            currentTab === 'session'
+              ? 'text-brand-900 dark:text-brand-400 font-bold'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <GraduationCap className="w-5 h-5 mb-0.5" />
+          <span>Сессия</span>
+        </button>
+
+        <button
           onClick={() => onSelectTab('subjects')}
-          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-medium transition-colors ${
+          className={`flex flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
             currentTab === 'subjects'
               ? 'text-brand-900 dark:text-brand-400 font-bold'
               : 'text-slate-500 dark:text-slate-400'
@@ -53,7 +65,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
         <button
           onClick={() => onSelectTab('topics')}
-          className={`flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-medium transition-colors ${
+          className={`flex flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
             currentTab === 'topics'
               ? 'text-brand-900 dark:text-brand-400 font-bold'
               : 'text-slate-500 dark:text-slate-400'
@@ -65,7 +77,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
         <button
           onClick={onOpenMobileMenu}
-          className="flex flex-col items-center py-1 px-2 rounded-lg text-[10px] font-medium text-slate-500 dark:text-slate-400"
+          className="flex flex-col items-center py-1 px-1 rounded-lg text-[10px] font-medium text-slate-500 dark:text-slate-400"
         >
           <Menu className="w-5 h-5 mb-0.5" />
           <span>Все разделы</span>

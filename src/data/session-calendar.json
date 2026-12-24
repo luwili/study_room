@@ -1,0 +1,79 @@
+{
+  "group": "ПОНБ-УП-304С",
+  "semester": "2026/2027",
+  "source": "Расписание группы, сверено с фотографиями от 24.12.2026",
+  "events": [
+    {
+      "subjectId": "fin-pravo",
+      "subject": "Финансовое право",
+      "kind": "consultation",
+      "date": "2027-01-09",
+      "room": "401",
+      "timeStart": "09:30",
+      "timeEnd": "10:50"
+    },
+    {
+      "subjectId": "ugolov-pravo-osob",
+      "subject": "Уголовное право (особенная часть)",
+      "kind": "consultation",
+      "date": "2027-01-11",
+      "room": "210",
+      "timeStart": "11:10",
+      "timeEnd": "12:30"
+    },
+    {
+      "subjectId": "grazhd-pravo-2",
+      "subject": "Гражданское право (часть 2)",
+      "kind": "consultation",
+      "date": "2027-01-11",
+      "room": "409",
+      "timeStart": "12:40",
+      "timeEnd": "14:00"
+    },
+    {
+      "subjectId": "eco-pravo",
+      "subject": "Экологическое право",
+      "kind": "consultation",
+      "date": "2027-01-12",
+      "room": "302",
+      "timeStart": "11:10",
+      "timeEnd": "12:30"
+    },
+    {
+      "subjectId": "grazhd-pravo-2",
+      "subject": "Гражданское право (часть 2)",
+      "kind": "exam",
+      "date": "2027-01-14",
+      "room": "310",
+      "timeStart": null,
+      "timeEnd": null
+    },
+    {
+      "subjectId": "ugolov-pravo-osob",
+      "subject": "Уголовное право (особенная часть)",
+      "kind": "exam",
+      "date": "2027-01-15",
+      "room": "210",
+      "timeStart": null,
+      "timeEnd": null
+    },
+    {
+      "subjectId": "fin-pravo",
+      "subject": "Финансовое право",
+      "kind": "exam",
+      "date": "2027-01-21",
+      "room": "316",
+      "timeStart": null,
+      "timeEnd": null
+    },
+    {
+      "subjectId": "eco-pravo",
+      "subject": "Экологическое право",
+      "kind": "exam",
+      "date": "2027-01-22",
+      "room": "404",
+      "timeStart": null,
+      "timeEnd": null
+    }
+  ]
+}

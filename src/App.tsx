@@ -10,6 +10,7 @@ import { HomePage } from './pages/HomePage';
 import { SchedulePage } from './pages/SchedulePage';
 
 // Lazy loaded secondary pages & heavy modals
+const SessionPage = lazy(() => import('./pages/SessionPage').then(m => ({ default: m.SessionPage })));
 const SubjectsPage = lazy(() => import('./pages/SubjectsPage').then(m => ({ default: m.SubjectsPage })));
 const TopicsPage = lazy(() => import('./pages/TopicsPage').then(m => ({ default: m.TopicsPage })));
 const ExamPrepPage = lazy(() => import('./pages/ExamPrepPage').then(m => ({ default: m.ExamPrepPage })));
@@ -55,7 +56,7 @@ export function App() {
     const tabName = hash.split('?')[0];
     const validTabs = [
       'home', 'schedule', 'subjects', 'topics', 
-      'exam', 'teachers', 'departments', 
+      'session', 'exam', 'teachers', 'departments', 
       'institute', 'gratitude', 'favorites'
     ];
     return validTabs.includes(tabName) ? tabName : 'home';
@@ -265,6 +266,10 @@ export function App() {
                 onToggleFavorite={handleToggleFavorite}
                 selectedTopicId={selectedTopicId}
               />
+            )}
+
+            {currentTab === 'session' && (
+              <SessionPage onNavigatePrep={() => handleSelectTab('exam')} />
             )}
 
             {currentTab === 'exam' && (

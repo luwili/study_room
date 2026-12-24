@@ -1,0 +1,84 @@
+{
+  "group": "ПОНБ-УП-304С",
+  "publicSchedule": {
+    "lastSyncedAt": "2026-12-24 11:08:18 UTC+5",
+    "events": [
+      {
+        "subjectId": "ugolov-pravo-osob",
+        "subject": "Уголовное право (особенная часть)",
+        "kind": "consultation",
+        "date": "2027-01-09",
+        "room": "409",
+        "timeStart": "08:00",
+        "timeEnd": "09:20"
+      },
+      {
+        "subjectId": "fin-pravo",
+        "subject": "Финансовое право",
+        "kind": "consultation",
+        "date": "2027-01-09",
+        "room": "401",
+        "timeStart": "09:35",
+        "timeEnd": "10:55"
+      },
+      {
+        "subjectId": "grazhd-pravo-2",
+        "subject": "Гражданское право (часть 2)",
+        "kind": "consultation",
+        "date": "2027-01-09",
+        "room": "401",
+        "timeStart": "11:35",
+        "timeEnd": "12:55"
+      },
+      {
+        "subjectId": "ugolov-pravo-osob",
+        "subject": "Уголовное право (особенная часть)",
+        "kind": "exam",
+        "date": "2027-01-11",
+        "room": "207",
+        "timeStart": "08:00",
+        "timeEnd": "09:20"
+      },
+      {
+        "subjectId": "eco-pravo",
+        "subject": "Экологическое право",
+        "kind": "consultation",
+        "date": "2027-01-12",
+        "room": "302",
+        "timeStart": "11:35",
+        "timeEnd": "12:55"
+      },
+      {
+        "subjectId": "grazhd-pravo-2",
+        "subject": "Гражданское право (часть 2)",
+        "kind": "exam",
+        "date": "2027-01-14",
+        "room": "310",
+        "timeStart": "13:10",
+        "timeEnd": "14:30"
+      },
+      {
+        "subjectId": "eco-pravo",
+        "subject": "Экологическое право",
+        "kind": "exam",
+        "date": "2027-01-18",
+        "room": "405",
+        "timeStart": "15:10",
+        "timeEnd": "16:30"
+      },
+      {
+        "subjectId": "fin-pravo",
+        "subject": "Финансовое право",
+        "kind": "exam",
+        "date": "2027-01-21",
+        "room": "408",
+        "timeStart": "15:10",
+        "timeEnd": "16:30"
+      }
+    ]
+  },
+  "isuGroup": {
+    "lastSyncedAt": null,
+    "events": []
+  }
+}

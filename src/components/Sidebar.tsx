@@ -31,6 +31,7 @@ interface SidebarProps {
 export const NAV_ITEMS = [
   { id: 'home', label: 'Главная', icon: Home, badge: null },
   { id: 'schedule', label: 'Расписание', icon: Calendar, badge: `Неделя ${calculateCurrentWeek()}` },
+  { id: 'session', label: 'Сессия: экзамены и зачёты', icon: GraduationCap, badge: null },
   { id: 'subjects', label: 'Предметы', icon: BookOpen, badge: '10' },
   { id: 'topics', label: 'Темы и конспекты', icon: FileText, badge: '28' },
   { id: 'exam', label: 'Подготовка к экзаменам', icon: GraduationCap, badge: 'Карточки' },
