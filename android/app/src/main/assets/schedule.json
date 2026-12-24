@@ -5,8 +5,8 @@
   "currentWeekNumber": 17,
   "weekType": "odd",
   "building": "Институт права (ул. Достоевского, 131)",
-  "lastSyncedAt": "2026-12-24 12:29:27 UTC+5",
-  "totalSemesterPairs": 259,
+  "lastSyncedAt": "2026-12-25 04:36:22 UTC+5",
+  "totalSemesterPairs": 260,
   "totalSemesterWeeks": 17,
   "bellSchedule": [
     {
@@ -3925,7 +3925,7 @@
       "startDate": "2026-12-21",
       "endDate": "2026-12-27",
       "label": "21.12 – 27.12",
-      "totalPairs": 8,
+      "totalPairs": 9,
       "days": [
         {
           "dayOfWeek": 1,
@@ -4030,7 +4030,20 @@
           "dayOfWeek": 5,
           "dayName": "Пятница",
           "date": "2026-12-25",
-          "pairs": []
+          "pairs": [
+            {
+              "id": "sch-w17-5-1",
+              "pairNumber": 3,
+              "timeStart": "11:10",
+              "timeEnd": "12:30",
+              "subjectId": "other",
+              "subjectName": "Самоорганизация и саморазвитие в высшей школе",
+              "type": "Зачёт",
+              "teacher": "",
+              "room": "Спорткомплекс УУНиТ (ул. Заки Валиди, 32 / Уточняется) · Зайнуллин Р.И., 202 ауд.",
+              "notes": "Занятие по расписанию Расписание УУНиТ (Зачёт) [Зайнуллин Р.И., 202 Ауд.]"
+            }
+          ]
         },
         {
           "dayOfWeek": 6,
@@ -4170,7 +4183,20 @@
       "dayOfWeek": 5,
       "dayName": "Пятница",
       "date": "2026-12-25",
-      "pairs": []
+      "pairs": [
+        {
+          "id": "sch-w17-5-1",
+          "pairNumber": 3,
+          "timeStart": "11:10",
+          "timeEnd": "12:30",
+          "subjectId": "other",
+          "subjectName": "Самоорганизация и саморазвитие в высшей школе",
+          "type": "Зачёт",
+          "teacher": "",
+          "room": "Спорткомплекс УУНиТ (ул. Заки Валиди, 32 / Уточняется) · Зайнуллин Р.И., 202 ауд.",
+          "notes": "Занятие по расписанию Расписание УУНиТ (Зачёт) [Зайнуллин Р.И., 202 Ауд.]"
+        }
+      ]
     },
     {
       "dayOfWeek": 6,

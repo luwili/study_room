@@ -1,8 +1,17 @@
 {
   "group": "ПОНБ-УП-304С",
   "publicSchedule": {
-    "lastSyncedAt": "2026-12-24 12:29:25 UTC+5",
+    "lastSyncedAt": "2026-12-25 04:36:19 UTC+5",
     "events": [
+      {
+        "subjectId": null,
+        "subject": "Самоорганизация и саморазвитие в высшей школе",
+        "kind": "credit",
+        "date": "2026-12-25",
+        "room": "Уточняется",
+        "timeStart": "11:35",
+        "timeEnd": "12:55"
+      },
       {
         "subjectId": "ugolov-pravo-osob",
         "subject": "Уголовное право (особенная часть)",
